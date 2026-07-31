@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skyline — Sign In</title>
+  <meta name="description" content="A premium, animated day-to-night login experience." />
+
+  <!-- ===================================================================
+       FONTS
+       Two-role type system:
+       - "Fraunces" (display serif) for the wordmark & headline — warm,
+         slightly editorial, feels premium rather than "SaaS default".
+       - "Inter" (body/UI) for everything functional — labels, buttons,
+         helper text.
+  ==================================================================== -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- ===================================================================
+       STYLES
+  ==================================================================== -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- ===================================================================
+       ANIME.JS
+       Loaded from a CDN. All motion in this project (clouds, birds,
+       stars, sun/moon arcs, card floating, button/ripple/profile
+       transitions) is driven by Anime.js from script.js — no CSS
+       @keyframes are used for the "premium" interaction animations,
+       only for a couple of purely decorative, infinite ambient loops
+       where a CSS animation is cheaper than a JS one (documented in
+       style.css).
+  ==================================================================== -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js" defer></script>
+
+  <!-- ===================================================================
+       GOOGLE IDENTITY SERVICES (GIS)
+       Official Google script that provides the real "Sign in with
+       Google" button + One Tap + credential (JWT) flow.
+       Docs: https://developers.google.com/identity/gsi/web/guides/overview
+  ==================================================================== -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <!-- Our application logic (Google auth wiring + all Anime.js scenes) -->
+  <script src="script.js" defer></script>
+</head>
+
+<body>
+
+  <!-- =====================================================================
+       LIVE REGION FOR SCREEN READERS
+       Announces sky phase changes / auth status without moving focus.
+  ===================================================================== -->
+  <div id="ariaLiveRegion" class="sr-only" aria-live="polite"></div>
+
+  <!-- =====================================================================
+       SKY STAGE
+       Full-viewport animated background: gradient sky, sun, moon, stars,
+       clouds, mountains, tree silhouettes, birds and fireflies.
+       Everything here is purely decorative (aria-hidden) — the real
+       content lives in <main>.
+  ===================================================================== -->
+  <div id="skyStage" class="sky-stage" aria-hidden="true">
+
+    <!-- Gradient sky layer — its background is animated between the four
+         phases (morning / noon / evening / night) via Anime.js. -->
+    <div id="skyGradient" class="sky-gradient"></div>
+
+    <!-- Star field: a batch of small dots, faded in/out + twinkled -->
+    <div id="starField" class="star-field"></div>
+
+    <!-- Sun: travels along an arc and rotates its rays -->
+    <div id="sunWrapper" class="celestial-wrapper sun-wrapper">
+      <div id="sunRays" class="sun-rays"></div>
+      <div id="sun" class="sun"></div>
+    </div>
+
+    <!-- Moon: travels along the opposite arc, with soft glow + craters -->
+    <div id="moonWrapper" class="celestial-wrapper moon-wrapper">
+      <div id="moon" class="moon">
+        <span class="crater crater-1"></span>
+        <span class="crater crater-2"></span>
+        <span class="crater crater-3"></span>
+      </div>
+    </div>
+
+    <!-- Distant + mid cloud layers (parallax-ish, gentle horizontal drift) -->
+    <div id="cloudLayerFar" class="cloud-layer cloud-layer--far"></div>
+    <div id="cloudLayerNear" class="cloud-layer cloud-layer--near"></div>
+
+    <!-- Birds: small chevrons that occasionally fly across -->
+    <div id="birdLayer" class="bird-layer"></div>
+
+    <!-- Mountains + tree silhouette skyline, anchored to the bottom -->
+    <svg
+      class="skyline"
+      viewBox="0 0 1600 360"
+      preserveAspectRatio="none"
+      focusable="false"
+    >
+      <!-- Back mountain range -->
+      <path
+        id="mountainsFar"
+        class="mountains mountains--far"
+        d="M0,360 L0,220 L180,140 L340,210 L520,110 L720,220 L900,150 L1080,230 L1260,130 L1440,215 L1600,170 L1600,360 Z"
+      />
+      <!-- Front mountain range -->
+      <path
+        id="mountainsNear"
+        class="mountains mountains--near"
+        d="M0,360 L0,270 L150,190 L300,260 L470,180 L650,270 L820,200 L1000,275 L1180,205 L1360,270 L1600,230 L1600,360 Z"
+      />
+      <!-- Tree silhouette line along the very front edge -->
+      <g id="treeLine" class="tree-line"></g>
+    </svg>
+
+    <!-- Fireflies: only visible/glowing at night -->
+    <div id="fireflyLayer" class="firefly-layer"></div>
+
+    <!-- Soft vignette to keep focus on the login card -->
+    <div class="sky-vignette"></div>
+  </div>
+
+  <!-- =====================================================================
+       MAIN CONTENT
+  ===================================================================== -->
+  <main class="page-content">
+
+    <!-- Small brand mark, top-left, ties the UI to the "sky" theme -->
+    <div class="brand-mark">
+      <span class="brand-mark__glyph" aria-hidden="true">☁</span>
+      <span class="brand-mark__name">Skyline</span>
+    </div>
+
+    <!-- ===================================================================
+         LOGIN CARD (glassmorphism)
+    =================================================================== -->
+    <section
+      id="loginCard"
+      class="login-card"
+      aria-labelledby="loginCardTitle"
+    >
+      <!-- ---------- STATE 1: Sign-in view ---------- -->
+      <div id="signInView" class="card-view card-view--signin">
+        <h1 id="loginCardTitle" class="login-card__title">Welcome Back</h1>
+        <p class="login-card__subtitle">Sign in to continue</p>
+
+        <!-- =================================================================
+             GOOGLE SIGN-IN BUTTON
+             This is OUR custom-styled button (matches the glass theme).
+             It sits on top of Google's official rendered button, which is
+             kept invisible but clickable/keyboard-focusable underneath so
+             that the real, official Google auth flow still runs — no fake
+             login logic is used anywhere here. Clicking anywhere on this
+             control ends up triggering Google's real button beneath it.
+             See script.js -> initializeGoogleAuth() for full explanation.
+        ================================================================== -->
+        <div class="google-btn-stack" id="googleBtnStack">
+
+          <!-- Our custom, animated, on-brand button -->
+          <button
+            id="googleSignInButton"
+            type="button"
+            class="google-btn"
+            aria-label="Continue with Google"
+          >
+            <span class="google-btn__ripple" aria-hidden="true"></span>
+            <span class="google-btn__content">
+              <!-- Official multi-color Google "G" logo (inline SVG, no external asset needed) -->
+              <svg
+                class="google-btn__logo"
+                viewBox="0 0 48 48"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12
+                  c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24
+                  c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
+                <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039
+                  l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/>
+                <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36
+                  c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"/>
+                <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571
+                  c0.001-0.001,0.002-0.001,0.003-0.002l6.19,5.238C36.971,39.205,44,34,44,24
+                  C44,22.659,43.862,21.35,43.611,20.083z"/>
+              </svg>
+              <span class="google-btn__label">Continue with Google</span>
+            </span>
+          </button>
+
+          <!--
+            GOOGLE IDENTITY SERVICES MOUNT POINT
+            ------------------------------------------------------------
+            Google renders its OFFICIAL, real, accessible sign-in button
+            into this div. We keep it visually hidden (opacity: 0) but
+            fully present + clickable, and forward clicks from our
+            pretty button into it (see script.js). This satisfies
+            Google's terms (you must render their button somewhere) while
+            keeping full control over the visual design.
+          -->
+          <div
+            id="googleButtonMount"
+            class="google-btn-stack__real-mount"
+            aria-hidden="true"
+          ></div>
+        </div>
+
+        <p class="login-card__fineprint">
+          By continuing you agree to our
+          <a href="#" class="login-card__link">Terms</a> and
+          <a href="#" class="login-card__link">Privacy Policy</a>.
+        </p>
+      </div>
+
+      <!-- ---------- STATE 2: Signed-in / profile view (hidden initially) ---------- -->
+      <div id="profileView" class="card-view card-view--profile" hidden>
+        <div class="profile-avatar-ring">
+          <img
+            id="profileAvatar"
+            class="profile-avatar"
+            src=""
+            alt=""
+            width="88"
+            height="88"
+          />
+        </div>
+        <p class="profile-greeting">
+          Welcome, <span id="profileName" class="profile-name">there</span>
+        </p>
+        <p id="profileEmail" class="profile-email"></p>
+
+        <button
+          id="signOutButton"
+          type="button"
+          class="signout-btn"
+        >
+          Sign out
+        </button>
+      </div>
+    </section>
+
+    <!-- Footer strip: current sky phase indicator (subtle, on-theme) -->
+    <div class="phase-indicator" id="phaseIndicator" aria-hidden="true">
+      <span class="phase-indicator__dot"></span>
+      <span id="phaseIndicatorLabel" class="phase-indicator__label">Morning</span>
+    </div>
+  </main>
+
+</body>
+</html>

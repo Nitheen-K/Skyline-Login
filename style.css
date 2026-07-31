@@ -1,0 +1,706 @@
+/* =========================================================================
+   SKYLINE — LOGIN PAGE STYLES
+   -------------------------------------------------------------------------
+   Table of contents:
+     1. Design tokens (custom properties)
+     2. Reset & base
+     3. Accessibility helpers
+     4. Sky stage (gradient, stars, sun, moon, clouds, birds, skyline, fireflies)
+     5. Page content / brand mark
+     6. Login card (glassmorphism) + states
+     7. Google button
+     8. Profile view
+     9. Phase indicator
+    10. Responsive breakpoints
+    11. Reduced motion
+   ========================================================================= */
+
+
+/* -------------------------------------------------------------------------
+   1. DESIGN TOKENS
+   A restrained, sky-inspired palette. Named per role rather than per phase,
+   because the phase colors themselves are interpolated live in JS — these
+   tokens are the *static* UI chrome (glass, text, shadows) that sits on
+   top of the sky at any hour.
+------------------------------------------------------------------------- */
+:root {
+  /* Glass card */
+  --glass-bg: rgba(255, 255, 255, 0.14);
+  --glass-bg-strong: rgba(255, 255, 255, 0.22);
+  --glass-border: rgba(255, 255, 255, 0.35);
+  --glass-shadow: rgba(10, 20, 40, 0.35);
+
+  /* Text */
+  --ink-strong: #fdfefe;
+  --ink-soft: rgba(255, 255, 255, 0.78);
+  --ink-faint: rgba(255, 255, 255, 0.56);
+
+  /* Accent (used sparingly — focus rings, links, indicator dot) */
+  --accent: #ffd27a;
+  --accent-strong: #ffb454;
+
+  /* Google button surface (stays legible against every sky phase) */
+  --google-btn-bg: #ffffff;
+  --google-btn-bg-hover: #f7f9fc;
+  --google-btn-text: #3c4043;
+
+  /* Type */
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Layout */
+  --card-radius: 28px;
+  --card-max-width: 420px;
+
+  /* Motion timing (kept as tokens so script.js and CSS agree) */
+  --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+
+/* -------------------------------------------------------------------------
+   2. RESET & BASE
+------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--ink-strong);
+  overflow-x: hidden;
+  /* Fallback background in case the JS-driven gradient hasn't painted yet */
+  background: #7ec8e3;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  font-family: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+/* Visible, high-contrast focus ring everywhere (keyboard accessibility) */
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+
+/* -------------------------------------------------------------------------
+   3. ACCESSIBILITY HELPERS
+------------------------------------------------------------------------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+
+/* -------------------------------------------------------------------------
+   4. SKY STAGE
+------------------------------------------------------------------------- */
+.sky-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+/* The gradient itself: script.js writes `background-image` directly onto
+   this element every animation frame, interpolating between the four
+   phase palettes. The transition below is a small safety net only —
+   the real smoothing happens numerically in JS (see script.js). */
+.sky-gradient {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(180deg, #fbd7a1 0%, #f3a683 35%, #7ec8e3 100%);
+}
+
+/* Soft darkening toward the bottom edges so the card always reads clearly,
+   regardless of sky phase. */
+.sky-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 60%, rgba(0, 0, 0, 0) 40%, rgba(6, 10, 24, 0.28) 100%);
+}
+
+/* --- Stars ------------------------------------------------------------- */
+.star-field {
+  position: absolute;
+  inset: 0;
+  opacity: 0; /* fades in at night via anime.js */
+}
+
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 4px 1px rgba(255, 255, 255, 0.7);
+  will-change: opacity, transform;
+}
+
+/* --- Sun & moon ---------------------------------------------------------
+   Each celestial body sits in its own "wrapper" that script.js positions
+   along an arc (left/top set per animation frame). The child element only
+   handles its own look + independent rotation (rays). */
+.celestial-wrapper {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  will-change: transform;
+}
+
+.sun-rays {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(
+      from 0deg,
+      rgba(255, 214, 130, 0.55) 0deg 6deg,
+      rgba(255, 214, 130, 0) 6deg 18deg
+    );
+  filter: blur(1px);
+  will-change: transform;
+}
+
+.sun {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6da, #ffd166 55%, #ffb347 100%);
+  box-shadow: 0 0 60px 12px rgba(255, 197, 92, 0.55);
+}
+
+.moon {
+  position: absolute;
+  inset: 20%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #e7edf5 55%, #c9d3e3 100%);
+  box-shadow: 0 0 45px 10px rgba(210, 222, 255, 0.35);
+  overflow: hidden;
+}
+
+.crater {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(160, 175, 200, 0.35);
+}
+.crater-1 { width: 22%; height: 22%; top: 20%; left: 25%; }
+.crater-2 { width: 14%; height: 14%; top: 55%; left: 55%; }
+.crater-3 { width: 10%; height: 10%; top: 30%; left: 65%; }
+
+/* --- Clouds -------------------------------------------------------------
+   Each cloud is a small "blob group" built from box-shadow puffs on a
+   single pseudo-element — cheap, resolution-independent, easy to recolor
+   per sky phase from JS via a CSS variable. */
+.cloud-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cloud {
+  position: absolute;
+  width: 140px;
+  height: 46px;
+  border-radius: 100px;
+  background: var(--cloud-color, rgba(255, 255, 255, 0.85));
+  box-shadow:
+    28px -18px 0 -6px var(--cloud-color, rgba(255, 255, 255, 0.85)),
+    -28px -10px 0 -10px var(--cloud-color, rgba(255, 255, 255, 0.85)),
+    56px 0 0 -14px var(--cloud-color, rgba(255, 255, 255, 0.85)),
+    -56px 4px 0 -16px var(--cloud-color, rgba(255, 255, 255, 0.85));
+  opacity: var(--cloud-opacity, 0.9);
+  filter: blur(0.5px);
+  will-change: transform;
+}
+
+.cloud--small {
+  width: 90px;
+  height: 30px;
+  transform: scale(0.7);
+}
+
+/* --- Birds --------------------------------------------------------------
+   Simple chevron drawn with two rotated segments (::before/::after),
+   flapped by toggling the rotation via anime.js keyframes. */
+.bird-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.bird {
+  position: absolute;
+  width: 22px;
+  height: 10px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.bird::before,
+.bird::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 11px;
+  height: 2px;
+  background: rgba(40, 30, 40, 0.75);
+  border-radius: 2px;
+  transform-origin: 100% 50%;
+}
+
+.bird::before {
+  left: 0;
+  transform: rotate(28deg);
+}
+
+.bird::after {
+  right: 0;
+  transform-origin: 0% 50%;
+  transform: rotate(-28deg);
+}
+
+/* --- Skyline (mountains + trees) ----------------------------------------
+   Positioned as a full-width SVG pinned to the bottom of the viewport. */
+.skyline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 32vh;
+  min-height: 200px;
+}
+
+.mountains--far {
+  fill: var(--mountain-far-color, #b9a2c9);
+  opacity: 0.85;
+}
+
+.mountains--near {
+  fill: var(--mountain-near-color, #7c6a91);
+}
+
+.tree-line rect,
+.tree-line path {
+  fill: var(--tree-color, #241c30);
+}
+
+/* --- Fireflies ------------------------------------------------------------
+   Ambient, purely decorative infinite pulse — implemented as a CSS
+   keyframe animation (rather than anime.js) since it's a cheap, GPU-only,
+   never-ending loop with no orchestration needs. Visibility (opacity of
+   the whole layer) is still controlled by anime.js when night falls. */
+.firefly-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.firefly {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #eaff9e;
+  box-shadow: 0 0 6px 2px rgba(234, 255, 158, 0.8);
+  animation: firefly-pulse 2.6s ease-in-out infinite;
+  animation-delay: var(--firefly-delay, 0s);
+}
+
+@keyframes firefly-pulse {
+  0%, 100% { opacity: 0.15; transform: translateY(0) scale(0.8); }
+  50%      { opacity: 1;    transform: translateY(-6px) scale(1.15); }
+}
+
+
+/* -------------------------------------------------------------------------
+   5. PAGE CONTENT / BRAND MARK
+------------------------------------------------------------------------- */
+.page-content {
+  position: relative;
+  z-index: 1;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.brand-mark {
+  position: fixed;
+  top: 28px;
+  left: 32px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-strong);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.brand-mark__glyph {
+  font-size: 20px;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.25));
+}
+
+.brand-mark__name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+
+
+/* -------------------------------------------------------------------------
+   6. LOGIN CARD (glassmorphism)
+------------------------------------------------------------------------- */
+.login-card {
+  position: relative;
+  width: 100%;
+  max-width: var(--card-max-width);
+  padding: 44px 36px 32px;
+  border-radius: var(--card-radius);
+
+  /* Frosted glass */
+  background: linear-gradient(160deg, var(--glass-bg-strong), var(--glass-bg));
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+
+  box-shadow:
+    0 30px 60px -20px var(--glass-shadow),
+    0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+
+  text-align: center;
+  /* Initial state for the entrance animation (set to visible by JS) */
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.card-view--profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.login-card__title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.7rem, 1.4rem + 1vw, 2.1rem);
+  letter-spacing: -0.01em;
+  color: var(--ink-strong);
+}
+
+.login-card__subtitle {
+  margin: 0 0 32px;
+  font-size: 0.98rem;
+  color: var(--ink-soft);
+}
+
+.login-card__fineprint {
+  margin: 24px 0 0;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+.login-card__link {
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.login-card__link:hover {
+  color: var(--ink-strong);
+}
+
+
+/* -------------------------------------------------------------------------
+   7. GOOGLE BUTTON
+------------------------------------------------------------------------- */
+.google-btn-stack {
+  position: relative;
+}
+
+/* The real Google-rendered button: present + interactive, visually hidden.
+   We do NOT use display:none (that can break Google's internal sizing/
+   focus handling) — opacity + pointer passthrough keeps it fully live. */
+.google-btn-stack__real-mount {
+  position: absolute;
+  inset: 0;
+  opacity: 0.01; /* effectively invisible, but still painted/interactive */
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.google-btn {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 22px;
+  border: none;
+  border-radius: 14px;
+  background: var(--google-btn-bg);
+  color: var(--google-btn-text);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.98rem;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow:
+    0 10px 24px -10px rgba(10, 15, 30, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  will-change: transform;
+}
+
+.google-btn:hover {
+  background: var(--google-btn-bg-hover);
+}
+
+.google-btn__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.google-btn__logo {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.google-btn__label {
+  white-space: nowrap;
+}
+
+/* Ripple element — expanded from the click point via anime.js */
+.google-btn__ripple {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(66, 133, 244, 0.25);
+  transform: translate(-50%, -50%) scale(0);
+  pointer-events: none;
+}
+
+
+/* -------------------------------------------------------------------------
+   8. PROFILE VIEW
+------------------------------------------------------------------------- */
+.profile-avatar-ring {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  padding: 4px;
+  margin-bottom: 18px;
+  background: linear-gradient(140deg, var(--accent), var(--accent-strong));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.4);
+}
+
+.profile-avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  object-fit: cover;
+  background: #dbe4ef; /* placeholder while the real image loads */
+}
+
+.profile-greeting {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+
+.profile-name {
+  font-weight: 600;
+}
+
+.profile-email {
+  margin: 0 0 26px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.signout-btn {
+  padding: 10px 22px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink-strong);
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.signout-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+
+/* -------------------------------------------------------------------------
+   9. PHASE INDICATOR
+------------------------------------------------------------------------- */
+.phase-indicator {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(10, 15, 30, 0.28);
+  backdrop-filter: blur(8px);
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.phase-indicator__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px 2px rgba(255, 210, 122, 0.7);
+}
+
+
+/* -------------------------------------------------------------------------
+   10. RESPONSIVE BREAKPOINTS
+------------------------------------------------------------------------- */
+
+/* Tablet */
+@media (max-width: 768px) {
+  .login-card {
+    max-width: 380px;
+    padding: 38px 28px 28px;
+  }
+
+  .brand-mark {
+    top: 20px;
+    left: 20px;
+  }
+
+  .skyline {
+    height: 26vh;
+  }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .page-content {
+    padding: 16px;
+  }
+
+  .login-card {
+    max-width: 100%;
+    padding: 34px 22px 24px;
+    border-radius: 22px;
+  }
+
+  .login-card__title {
+    font-size: 1.55rem;
+  }
+
+  .phase-indicator {
+    bottom: 16px;
+    font-size: 0.7rem;
+    padding: 6px 12px;
+  }
+
+  .celestial-wrapper {
+    width: 84px;
+    height: 84px;
+  }
+
+  .skyline {
+    height: 22vh;
+    min-height: 140px;
+  }
+}
+
+/* Short / landscape mobile screens */
+@media (max-height: 480px) {
+  .login-card {
+    padding: 26px 24px 20px;
+  }
+
+  .login-card__subtitle {
+    margin-bottom: 20px;
+  }
+
+  .phase-indicator {
+    display: none;
+  }
+}
+
+
+/* -------------------------------------------------------------------------
+   11. REDUCED MOTION
+   Respect the user's OS-level preference: stop ambient/infinite CSS
+   loops and let script.js know (via a JS media-query check) to skip
+   continuous anime.js loops too, while still applying final states.
+------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .firefly {
+    animation: none;
+    opacity: 0.9;
+  }
+
+  * {
+    scroll-behavior: auto !important;
+  }
+}
